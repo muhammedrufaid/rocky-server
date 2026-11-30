@@ -45,7 +45,7 @@ function quizText(fields) {
 const LANDING_PAGE_FROM_QUERY = {
   'dubai-islands': 'dubai islands',
   'dubai-south': 'dubai south',
-  'invest-in-dubai': 'invest in dubai',
+  'invest-in-uae': 'invest in uae',
 };
 
 function landingPageFromQuery(query) {
