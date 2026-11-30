@@ -75,6 +75,7 @@ async function sendJewelTowerLeadToZapier(payload) {
 const GOOGLE_ADS_LANDING_PAGE_WEBHOOKS = {
   'dubai-islands': 'DUBAI_ISLANDS_ZAPIER_WEBHOOK_URL',
   'dubai-south': 'DUBAI_SOUTH_ZAPIER_WEBHOOK_URL',
+  'invest-in-dubai': 'INVEST_IN_DUBAI_ZAPIER_WEBHOOK_URL',
 };
 
 function googleAdsWebhookEnv(landingPage) {
