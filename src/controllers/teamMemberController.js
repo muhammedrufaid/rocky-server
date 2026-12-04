@@ -40,8 +40,9 @@ const validateStringArray = (value, fieldName) => {
   return null;
 };
 
-// Inactive members are hidden unless explicitly requested with ?isActive=false
-const resolveIsActiveFilter = (value) => value !== 'false';
+// Public team-member GETs always enforce active-only visibility.
+// Query params like ?isActive=false cannot override this.
+const PUBLIC_IS_ACTIVE = true;
 
 const resolveSlug = ({ slug, name }) => {
   const fromSlug = normalizeSlug(slug);
@@ -172,7 +173,7 @@ const createTeamMember = async (req, res) => {
 // 2. Get all Team Members - GET /api/team-members
 const getTeamMembers = async (req, res) => {
   try {
-    const filter = { isActive: resolveIsActiveFilter(req.query.isActive) };
+    const filter = { isActive: PUBLIC_IS_ACTIVE };
 
     const isAgent = parseBooleanQuery(req.query.isAgent);
     if (isAgent !== undefined) {
@@ -217,7 +218,7 @@ const getTeamMemberById = async (req, res) => {
 
     const teamMember = await TeamMember.findOne({
       _id: id,
-      isActive: resolveIsActiveFilter(req.query.isActive),
+      isActive: PUBLIC_IS_ACTIVE,
     });
     if (!teamMember) {
       return res.status(404).json({
@@ -250,9 +251,10 @@ const getTeamMemberBySlug = async (req, res) => {
       });
     }
 
-    const filter = { slug, isActive: resolveIsActiveFilter(req.query.isActive) };
-
-    const teamMember = await TeamMember.findOne(filter);
+    const teamMember = await TeamMember.findOne({
+      slug,
+      isActive: PUBLIC_IS_ACTIVE,
+    });
     if (!teamMember) {
       return res.status(404).json({
         success: false,
