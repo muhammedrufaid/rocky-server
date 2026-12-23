@@ -47,6 +47,7 @@ const LANDING_PAGE_FROM_QUERY = {
   'dubai-south': 'dubai south',
   'invest-in-uae': 'invest in uae',
   'aa-tower': 'aa tower',
+  'mauritius': 'mauritius',
 };
 
 function landingPageFromQuery(query) {
