@@ -56,6 +56,18 @@ const landingPageLeadSchema = new mongoose.Schema(
       required: false,
       trim: true,
     },
+    budget: {
+      type: String,
+      required: false,
+      trim: true,
+      maxlength: [100, 'Budget is too long'],
+    },
+    preferredDate: {
+      type: String,
+      required: false,
+      trim: true,
+      match: [/^\d{4}-\d{2}-\d{2}$/, 'preferredDate must be in YYYY-MM-DD format'],
+    },
     quiz: {
       type: landingPageLeadQuizSchema,
       required: false,

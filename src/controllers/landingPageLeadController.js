@@ -58,11 +58,33 @@ function landingPageFromQuery(query) {
   return null;
 }
 
+const BUDGET_MAX_LENGTH = 100;
+
+function isCalendarDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+/** Returns an error message, or null. Both fields are optional. */
+function validateOptionalFields({ budget, preferredDate }) {
+  if (budget != null && typeof budget !== 'string') return 'budget must be a string';
+  if (budget && budget.trim().length > BUDGET_MAX_LENGTH) {
+    return `budget must be ${BUDGET_MAX_LENGTH} characters or fewer`;
+  }
+
+  if (preferredDate == null || preferredDate === '') return null;
+  if (typeof preferredDate !== 'string' || !isCalendarDate(preferredDate.trim())) {
+    return 'preferredDate must be a valid date in YYYY-MM-DD format';
+  }
+  return null;
+}
+
 // 1. Create landing page lead - POST /api/landing-page-lead
 const createLandingPageLead = async (req, res) => {
   try {
     const queryLandingPage = landingPageFromQuery(req.query);
-    const { subSource, fullName, email, phone, message, language, quiz } = req.body;
+    const { subSource, fullName, email, phone, message, language, quiz, budget, preferredDate } = req.body;
     const landingPage = queryLandingPage || req.body.landingPage;
 
     if (!landingPage || !subSource || !fullName || !email || !phone || !message) {
@@ -79,6 +101,14 @@ const createLandingPageLead = async (req, res) => {
       });
     }
 
+    const fieldError = validateOptionalFields({ budget, preferredDate });
+    if (fieldError) {
+      return res.status(400).json({
+        success: false,
+        message: fieldError,
+      });
+    }
+
     const lead = await LandingPageLead.create({
       landingPage,
       subSource,
@@ -87,10 +117,19 @@ const createLandingPageLead = async (req, res) => {
       phone,
       message,
       language,
+      ...(budget ? { budget } : {}),
+      ...(preferredDate ? { preferredDate: preferredDate.trim() } : {}),
       ...(quiz ? { quiz } : {}),
     });
 
     const quizAnswers = quizForIntegrations(lead.quiz);
+
+    // Spread after quizAnswers: a top-level budget fills the existing `budget` key,
+    // which would otherwise be overwritten by the (empty) quiz budget.
+    const optionalFields = {
+      ...(lead.budget ? { budget: lead.budget } : {}),
+      ...(lead.preferredDate ? { preferredDate: lead.preferredDate } : {}),
+    };
 
     try {
       await sendLandingPageLeadToGoogleSheet({
@@ -102,6 +141,7 @@ const createLandingPageLead = async (req, res) => {
         message: lead.message,
         language: lead.language,
         ...quizAnswers,
+        ...optionalFields,
       });
     } catch (sheetsError) {
       console.error('[Google Sheets] Unexpected error after landing page lead save:', sheetsError.message);
@@ -117,6 +157,7 @@ const createLandingPageLead = async (req, res) => {
       language: lead.language,
       quiz: quizText(quizAnswers),
       ...quizAnswers,
+      ...optionalFields,
       quizGoal: quizAnswers.goal,
       quizPropertyType: quizAnswers.propertyType,
       quizBedrooms: quizAnswers.bedrooms,
@@ -223,8 +264,16 @@ const updateLandingPageLead = async (req, res) => {
       });
     }
 
+    const fieldError = validateOptionalFields(req.body);
+    if (fieldError) {
+      return res.status(400).json({
+        success: false,
+        message: fieldError,
+      });
+    }
+
     const updates = {};
-    const allowedFields = ['landingPage', 'subSource', 'fullName', 'email', 'phone', 'message', 'language', 'quiz'];
+    const allowedFields = ['landingPage', 'subSource', 'fullName', 'email', 'phone', 'message', 'language', 'budget', 'preferredDate', 'quiz'];
     allowedFields.forEach((field) => {
       if (req.body[field] !== undefined) updates[field] = req.body[field];
     });
