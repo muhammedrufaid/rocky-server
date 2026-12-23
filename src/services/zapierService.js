@@ -77,6 +77,7 @@ const GOOGLE_ADS_LANDING_PAGE_WEBHOOKS = {
   'dubai-south': 'DUBAI_SOUTH_ZAPIER_WEBHOOK_URL',
   'invest-in-uae': 'INVEST_IN_UAE_ZAPIER_WEBHOOK_URL',
   'aa-tower': 'AA_TOWER_ZAPIER_WEBHOOK_URL',
+  'mauritius': 'MAURITIUS_ZAPIER_WEBHOOK_URL',
 };
 
 function googleAdsWebhookEnv(landingPage) {
